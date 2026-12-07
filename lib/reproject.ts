@@ -82,6 +82,52 @@ function mapPositions(node: unknown): unknown {
   return node.map((child) => mapPositions(child));
 }
 
+export function reportWgs84(name: string, collection: FeatureCollection) {
+  let valid = 0;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const feature of collection.features) {
+    if (!feature.geometry) continue;
+    let vertices = 0;
+    let rejected = false;
+    visitPositions(geometryNode(feature.geometry), (x, y) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 180 || Math.abs(y) > 90) {
+        rejected = true;
+        return;
+      }
+      vertices += 1;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    });
+    if (vertices > 0 && !rejected) valid += 1;
+  }
+
+  const bbox = valid
+    ? [round6(minX), round6(minY), round6(maxX), round6(maxY)]
+    : null;
+  console.info(
+    `[geoportal] ${name} · ${valid} features válidas / ${collection.features.length} · bbox ${bbox ? `[${bbox.join(", ")}]` : "sin extensión"}`,
+  );
+}
+
+function geometryNode(geometry: Geometry): unknown {
+  return geometry.type === "GeometryCollection" ? geometry.geometries : geometry.coordinates;
+}
+
+function visitPositions(node: unknown, visit: (x: number, y: number) => void) {
+  if (!Array.isArray(node)) return;
+  if (typeof node[0] === "number" && typeof node[1] === "number") {
+    visit(node[0], node[1]);
+    return;
+  }
+  for (const child of node) visitPositions(child, visit);
+}
+
 export function reprojectToWgs84<T extends FeatureCollection>(collection: T): T {
   const code = crsCode(collection);
   if (code != null && code !== 4326 && code !== 4269 && code !== 32614) {

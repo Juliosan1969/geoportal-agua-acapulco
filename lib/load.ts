@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection } from "geojson";
-import { reprojectToWgs84 } from "./reproject";
+import { reportWgs84, reprojectToWgs84 } from "./reproject";
 import { enrichPortal } from "./enrich";
 import { normalizeSubcuencas } from "./normalize";
 import type { PortalData } from "./types";
@@ -18,6 +18,14 @@ const FILES = {
   red: "/data/14B_RED_SECUNDARIA.geojson",
   caudal: "/data/16B_POBLACIO_CAUDAL.geojson",
   reforestacion: "/data/reforestacion_2716ha.geojson",
+  impermeables: "/data/POLIGONOS_IMPERMEABLES.geojson",
+  permeables: "/data/POLIGONOS_PERMEABLES.geojson",
+  prioridad: "/data/PRIORIDAD_REFORESTACION_CUENAS.geojson",
+  rezago: "/data/REZAGO_SOCIAL_HIDRICO.geojson",
+  semaforo: "/data/SEMAFORO_RIESGO_INCENDIOS.geojson",
+  zona: "/data/ZONA_ESTUDIO.geojson",
+  diagnostico: "/data/subcuencas_diagnostico_dma_32614.geojson",
+  plantasMuestra: "/data/plantas_biobox_98.geojson",
 } as const;
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -36,14 +44,18 @@ async function fetchCollection(url: string): Promise<FeatureCollection> {
   ) {
     throw new Error(`${url} no es un FeatureCollection GeoJSON válido.`);
   }
-  return reprojectToWgs84(data as FeatureCollection);
+  const normalized = reprojectToWgs84(data as FeatureCollection);
+  reportWgs84(url.split("/").pop() ?? url, normalized);
+  return normalized;
 }
 
 async function loadOptional(url: string, avisos: string[]) {
   try {
     return await fetchCollection(url);
   } catch (error) {
-    avisos.push(error instanceof Error ? error.message : `No se pudo cargar ${url}.`);
+    const message = error instanceof Error ? error.message : `No se pudo cargar ${url}.`;
+    avisos.push(message);
+    console.info(`[geoportal] ${url.split("/").pop() ?? url} · 0 features válidas / 0 · bbox sin extensión · ${message}`);
     return EMPTY;
   }
 }
@@ -191,6 +203,15 @@ export async function loadPortalData(): Promise<PortalData> {
     loadOptional(FILES.red, avisos),
     loadOptional(FILES.caudal, avisos),
     loadOptional(FILES.reforestacion, avisos),
+    loadOptional(FILES.subcuencasRespaldo, avisos),
+    loadOptional(FILES.impermeables, avisos),
+    loadOptional(FILES.permeables, avisos),
+    loadOptional(FILES.prioridad, avisos),
+    loadOptional(FILES.rezago, avisos),
+    loadOptional(FILES.semaforo, avisos),
+    loadOptional(FILES.zona, avisos),
+    loadOptional(FILES.diagnostico, avisos),
+    loadOptional(FILES.plantasMuestra, avisos),
   ]);
 
   return enrichPortal({

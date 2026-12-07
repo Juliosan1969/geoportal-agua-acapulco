@@ -103,6 +103,7 @@ export default function WaterMap({
   const popupRef = useRef<Popup | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const hoverRef = useRef<string | number | null>(null);
+  const ensureRef = useRef<(() => void) | null>(null);
   const stateRef = useRef({ data, basemap, layers, selectedClave, userPoint, onSelect, onMovePerson });
 
   useEffect(() => {
@@ -165,9 +166,11 @@ export default function WaterMap({
       }
 
       const satellite = current.basemap === "satelite";
-      const resting = satellite ? 0.34 : 0.2;
-      const hovered = satellite ? 0.48 : 0.34;
-      const selected = satellite ? 0.55 : 0.46;
+      const resting = satellite ? 0.5 : 0.42;
+      const hovered = satellite ? 0.64 : 0.55;
+      const selected = satellite ? 0.72 : 0.62;
+      const lineColor = satellite ? "#F8FAFC" : "#0F172A";
+      const lineWidth = satellite ? 3.2 : 2.6;
 
       map.addSource("cuencas", { type: "geojson", data: current.data.cuencas });
       map.addSource("subcuencas", { type: "geojson", data: current.data.subcuencas });
@@ -183,13 +186,13 @@ export default function WaterMap({
         id: "cuencas-fill",
         type: "fill",
         source: "cuencas",
-        paint: { "fill-color": "#0F172A", "fill-opacity": satellite ? 0.08 : 0.04 },
+        paint: { "fill-color": satellite ? "#E2E8F0" : "#0F172A", "fill-opacity": satellite ? 0.16 : 0.1 },
       });
       map.addLayer({
         id: "cuencas-line",
         type: "line",
         source: "cuencas",
-        paint: { "line-color": satellite ? "#F8FAFC" : "#0F172A", "line-width": 2.2, "line-opacity": 0.85 },
+        paint: { "line-color": lineColor, "line-width": satellite ? 4 : 3.2, "line-opacity": 1 },
       });
       map.addLayer({
         id: "subcuencas-fill",
@@ -221,35 +224,35 @@ export default function WaterMap({
         id: "reforestacion-fill",
         type: "fill",
         source: "reforestacion",
-        paint: { "fill-color": "#0D9488", "fill-opacity": satellite ? 0.48 : 0.38 },
+        paint: { "fill-color": "#14B8A6", "fill-opacity": satellite ? 0.62 : 0.5 },
       });
       map.addLayer({
         id: "reforestacion-line",
         type: "line",
         source: "reforestacion",
-        paint: { "line-color": "#0F766E", "line-width": 1.1 },
+        paint: { "line-color": satellite ? "#CCFBF1" : "#0F766E", "line-width": 2.2 },
       });
       map.addLayer({
         id: "dma-fill",
         type: "fill",
         source: "dma",
-        paint: { "fill-color": "#334155", "fill-opacity": 0.05 },
+        paint: { "fill-color": satellite ? "#F8FAFC" : "#334155", "fill-opacity": satellite ? 0.18 : 0.12 },
       });
       map.addLayer({
         id: "dma-line",
         type: "line",
         source: "dma",
         paint: {
-          "line-color": "#334155",
-          "line-width": 1,
-          "line-dasharray": [1.4, 1.1],
+          "line-color": satellite ? "#F8FAFC" : "#334155",
+          "line-width": 2,
+          "line-dasharray": [2, 1],
         },
       });
       map.addLayer({
         id: "dma334-fill",
         type: "fill",
         source: "dma334",
-        paint: { "fill-color": "#D97706", "fill-opacity": satellite ? 0.16 : 0.08 },
+        paint: { "fill-color": "#F59E0B", "fill-opacity": satellite ? 0.34 : 0.22 },
       });
       map.addLayer({
         id: "dma334-line",
@@ -257,8 +260,8 @@ export default function WaterMap({
         source: "dma334",
         paint: {
           "line-color": satellite ? "#FDE68A" : "#B45309",
-          "line-width": 1.1,
-          "line-dasharray": [2, 1.2],
+          "line-width": 2.2,
+          "line-dasharray": [2, 1],
         },
       });
       map.addLayer({
@@ -269,7 +272,9 @@ export default function WaterMap({
           "line-color": [
             "case",
             ["boolean", ["feature-state", "selected"], false],
-            "#D97706",
+            "#F59E0B",
+            satellite,
+            lineColor,
             [
               "match",
               ["get", "vertiente"],
@@ -279,42 +284,43 @@ export default function WaterMap({
               "#0F766E",
               VERTIENTES.litoral,
               "#155E75",
-              "#334155",
+              lineColor,
             ],
           ],
-          "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 3.4, 1.2],
+          "line-width": ["case", ["boolean", ["feature-state", "selected"], false], satellite ? 5 : 4.2, lineWidth],
+          "line-opacity": 1,
         },
       });
       map.addLayer({
         id: "red-casing",
         type: "line",
         source: "red",
-        paint: { "line-color": "#ffffff", "line-width": 2.4, "line-opacity": 0.8 },
+        paint: { "line-color": "#ffffff", "line-width": satellite ? 6 : 4.6, "line-opacity": 0.95 },
       });
       map.addLayer({
         id: "red",
         type: "line",
         source: "red",
-        paint: { "line-color": "#64748B", "line-width": 1.15 },
+        paint: { "line-color": satellite ? "#F8FAFC" : "#334155", "line-width": satellite ? 3 : 2.2, "line-opacity": 1 },
       });
       map.addLayer({
         id: "arroyos-casing",
         type: "line",
         source: "arroyos",
-        paint: { "line-color": "#ffffff", "line-width": 4.2, "line-opacity": 0.9 },
+        paint: { "line-color": "#ffffff", "line-width": satellite ? 7.5 : 6, "line-opacity": 1 },
       });
       map.addLayer({
         id: "arroyos",
         type: "line",
         source: "arroyos",
-        paint: { "line-color": "#0369A1", "line-width": 2.3 },
+        paint: { "line-color": satellite ? "#38BDF8" : "#0369A1", "line-width": satellite ? 4 : 3.2, "line-opacity": 1 },
       });
       map.addLayer({
         id: "obras",
         type: "circle",
         source: "obras",
         paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3.5, 14, 6.5],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 6, 14, 11],
           "circle-color": [
             "match",
             ["get", "tipo"],
@@ -325,7 +331,8 @@ export default function WaterMap({
             "#0284C7",
           ],
           "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 1.4,
+          "circle-stroke-width": 2,
+          "circle-opacity": 1,
         },
       });
       map.addLayer({
@@ -333,16 +340,42 @@ export default function WaterMap({
         type: "circle",
         source: "biobox",
         paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 5, 14, 8],
-          "circle-color": "#0D9488",
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 2,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 7, 14, 12],
+          "circle-color": "#2DD4BF",
+          "circle-stroke-color": satellite ? "#042F2E" : "#ffffff",
+          "circle-stroke-width": 2.5,
+          "circle-opacity": 1,
         },
       });
 
       applyVisibility(map);
       applySelection(map);
     };
+
+    const ensureLayers = () => {
+      if (!map.isStyleLoaded() || !stateRef.current.data) return;
+      const missing = SOURCE_KEYS.some((id) => !map.getSource(id));
+      if (missing) {
+        install();
+        return;
+      }
+      const current = stateRef.current.data;
+      const collections: Record<(typeof SOURCE_KEYS)[number], FeatureCollection> = {
+        cuencas: current.cuencas,
+        subcuencas: current.subcuencas,
+        reforestacion: current.reforestacion,
+        dma: current.dma,
+        dma334: current.dma334,
+        red: current.red,
+        arroyos: current.arroyos,
+        obras: current.obras,
+        biobox: current.biobox,
+      };
+      for (const id of SOURCE_KEYS) {
+        (map.getSource(id) as GeoJSONSource).setData(collections[id]);
+      }
+    };
+    ensureRef.current = ensureLayers;
 
     const applyVisibility = (target: MlMap) => {
       for (const [key, ids] of Object.entries(LAYER_GROUPS) as [LayerKey, string[]][]) {
@@ -366,8 +399,9 @@ export default function WaterMap({
       }
     };
 
-    map.on("style.load", install);
-    if (map.isStyleLoaded()) install();
+    map.on("style.load", ensureLayers);
+    map.on("idle", ensureLayers);
+    if (map.isStyleLoaded()) ensureLayers();
 
     map.on("click", (event) => {
       const available = [
@@ -493,6 +527,7 @@ export default function WaterMap({
     }
 
     return () => {
+      ensureRef.current = null;
       apiRef.current = null;
       popup.remove();
       markerRef.current?.remove();
@@ -503,37 +538,30 @@ export default function WaterMap({
   }, [apiRef]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (!map.isStyleLoaded() || !data) return;
-    const collections: Record<(typeof SOURCE_KEYS)[number], FeatureCollection> = {
-      cuencas: data.cuencas,
-      subcuencas: data.subcuencas,
-      reforestacion: data.reforestacion,
-      dma: data.dma,
-      dma334: data.dma334,
-      red: data.red,
-      arroyos: data.arroyos,
-      obras: data.obras,
-      biobox: data.biobox,
+    if (!data) return;
+    let attempts = 0;
+    let timer = 0;
+    const kick = () => {
+      ensureRef.current?.();
+      const map = mapRef.current;
+      if (map?.isStyleLoaded() && SOURCE_KEYS.every((id) => map.getSource(id))) return;
+      attempts += 1;
+      if (attempts < 40) timer = window.setTimeout(kick, 200);
     };
-    if (SOURCE_KEYS.some((id) => !map.getSource(id))) {
-      map.fire("style.load");
-      return;
-    }
-    for (const id of SOURCE_KEYS) {
-      (map.getSource(id) as GeoJSONSource).setData(collections[id]);
-    }
+    kick();
+    return () => window.clearTimeout(timer);
   }, [data]);
 
-  const basemapReady = useRef(false);
+  const basemapSeen = useRef<BasemapId | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (!basemapReady.current) {
-      basemapReady.current = true;
+    if (basemapSeen.current === null) {
+      basemapSeen.current = basemap;
       return;
     }
+    if (basemapSeen.current === basemap) return;
+    basemapSeen.current = basemap;
     map.setStyle(styleFor(basemap));
   }, [basemap]);
 
