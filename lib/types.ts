@@ -54,6 +54,14 @@ export interface Cercania {
   distancia_m: number;
 }
 
+export interface DistritoFicha {
+  clave: string;
+  poblacion: number | null;
+  viviendas: number | null;
+  area_ha: number | null;
+  caudal_ls: number | null;
+}
+
 export interface SitioConsulta {
   lng: number;
   lat: number;

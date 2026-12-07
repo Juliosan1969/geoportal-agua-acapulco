@@ -1,0 +1,9 @@
+{
+"type": "FeatureCollection",
+"name": "OBRAS_HIDRAULICAS_DES_Y_PGAVION",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:EPSG::32614" } },
+"features": [
+{"type":"Feature","properties":{"fid":1,"ID_Obra":"PGV-52-001","No_Prog_Sub":"52","Clave_Subcuenca":"SUB-ACA-52","Clasificacion_Subcuenca":"Moderada / Periurbana-Forestal","Tipo_Obra":"Presa de Gavión Retenedora de Azolve (Lad. Alta)","Zona_Cuenca":"Cuenca Alta (Cabecera / Ladera)","Coord_X_UTM14N":398664.12,"Coord_Y_UTM14N":1867994.12,"Elevacion_msnm":110.0,"Pendiente_Cauce_Pct":19.62,"Espaciamiento_m":160.0,"Altura_Util_m":2.0,"Longitud_Corona_m":8.0,"Volumen_Estructura_m3":41.25,"Capacidad_Retencion_Solidos_m3":896.0,"Costo_Estimado_MXN":158812.5},"geometry":{"type":"Point","coordinates":[398664.123813534039073,1867994.123813534155488]}},
+{"type":"Feature","properties":{"fid":2,"ID_Obra":"PGV-52-002","No_Prog_Sub":"52","Clave_Subcuenca":"SUB-ACA-52","Clasificacion_Subcuenca":"Moderada / Periurbana-Forestal","Tipo_Obra":"Presa de Gavión Retenedora de Azolve (Lad. Alta)","Zona_Cuenca":"Parte Baja (Zona Susceptible Inundación)","Coord_X_UTM14N":397943.61,"Coord_Y_UTM14N":1867940.0,"Elevacion_msnm":23.0,"Pendiente_Cauce_Pct":18.98,"Espaciamiento_m":160.0,"Altura_Util_m":2.0,"Longitud_Corona_m":8.0,"Volumen_Estructura_m3":41.25,"Capacidad_Retencion_Solidos_m3":896.0,"Costo_Estimado_MXN":158812.5},"geometry":{"type":"Point","coordinates":[397943.613244622654747,1867940.0]}}
+]
+}

@@ -47,6 +47,11 @@ function round1(value: number) {
   return Math.round(value * 10) / 10;
 }
 
+function topeCobertura(value: number | null) {
+  if (value == null) return null;
+  return Math.min(100, value);
+}
+
 export function normalizeSubcuencas(
   collection: FeatureCollection,
 ): FeatureCollection<Polygon | MultiPolygon, SubcuencaProps> {
@@ -106,7 +111,7 @@ export function normalizeSubcuencas(
       caudal_medio_ls: numberOf(record, ["caudal_medio_ls", "Q_Medio_Sanitario_Ls"]),
       caudal_max_ls: numberOf(record, ["caudal_max_ls", "Q_Max_Inst_Ls"]),
       densidad_hab_ha: numberOf(record, ["densidad_hab_ha", "Densidad_hab_ha"]),
-      cobertura_saneamiento_pct: numberOf(record, ["cobertura_saneamiento_pct", "Cobertura_Saneamiento_pct"]),
+      cobertura_saneamiento_pct: topeCobertura(numberOf(record, ["cobertura_saneamiento_pct", "Cobertura_Saneamiento_pct"])),
       gasto_diario_m3: numberOf(record, ["gasto_diario_m3", "Gasto_Diario_m3_d"]),
       modulos_biobox: numberOf(record, ["modulos_biobox", "Modulos_BIOBOX_15Ls"]),
       coef_harmon: numberOf(record, ["coef_harmon", "Coef_Harmon"]),

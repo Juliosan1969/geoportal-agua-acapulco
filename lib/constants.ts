@@ -60,7 +60,7 @@ export const LAYER_META: { key: LayerKey; label: string; detail: string }[] = [
   {
     key: "obras",
     label: "Obras pluviales",
-    detail: "375 gaviones y 135 desarenadores",
+    detail: "Gaviones y desarenadores exportados de QGIS",
   },
   {
     key: "biobox",

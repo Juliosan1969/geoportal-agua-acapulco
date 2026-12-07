@@ -11,11 +11,12 @@ import { VERTIENTES, vertienteColor } from "@/lib/constants";
 import type { UbicacionDetectada } from "@/lib/geoUtils";
 import { findSubcuencaAt } from "@/lib/locate";
 import { loadPortalData } from "@/lib/load";
-import { detectarSubcuencaYDistrito } from "@/lib/ubicacion";
+import { detectarSubcuencaYDistrito, fichaDeDistrito } from "@/lib/ubicacion";
 import { cercaniasDeLineas } from "@/lib/nearby";
 import type {
   BasemapId,
   DetectedLocation,
+  DistritoFicha,
   LayerKey,
   PortalData,
   SitioConsulta,
@@ -56,6 +57,7 @@ export function Geoportal() {
   const [detected, setDetected] = useState<DetectedLocation | null>(null);
   const [orden, setOrden] = useState<UbicacionDetectada | null>(null);
   const [consultaPunto, setConsultaPunto] = useState<{ lng: number; lat: number } | null>(null);
+  const [distritoFicha, setDistritoFicha] = useState<DistritoFicha | null>(null);
   const [locateStatus, setLocateStatus] = useState<"idle" | "locating" | "inside" | "outside" | "denied" | "error">("idle");
   const [locateMessage, setLocateMessage] = useState<string | null>(null);
   const [mobileSheet, setMobileSheet] = useState<null | "ficha" | "capas">(null);
@@ -123,6 +125,30 @@ export function Geoportal() {
       lat,
       arroyos: cercaniasDeLineas(data.arroyos, lng, lat),
       red: cercaniasDeLineas(data.red, lng, lat),
+    };
+  }, [consultaPunto, data, selected]);
+
+  useEffect(() => {
+    if (!data) return;
+    const lng = consultaPunto?.lng ?? selected?.centro_lon ?? null;
+    const lat = consultaPunto?.lat ?? selected?.centro_lat ?? null;
+    let cancel = false;
+    if (lng == null || lat == null) {
+      const clear = window.setTimeout(() => {
+        if (!cancel) setDistritoFicha(null);
+      }, 0);
+      return () => {
+        cancel = true;
+        window.clearTimeout(clear);
+      };
+    }
+    const primary = data.dma334.features.length ? data.dma334 : data.dma;
+    const respaldo = data.dma334.features.length ? data.dma : undefined;
+    void fichaDeDistrito(lng, lat, primary, respaldo).then((ficha) => {
+      if (!cancel) setDistritoFicha(ficha);
+    });
+    return () => {
+      cancel = true;
     };
   }, [consultaPunto, data, selected]);
 
@@ -261,6 +287,7 @@ export function Geoportal() {
     pinOrigen: selectionSource === "gps" ? detected?.origen ?? null : null,
     locateMessage,
     distrito: detected && (!selected || detected.clave === selected.clave) ? detected.distrito : null,
+    distritoFicha,
     sitio,
     exampleLabel,
     avisos: data?.avisos ?? [],

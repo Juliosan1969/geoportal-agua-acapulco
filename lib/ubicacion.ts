@@ -1,5 +1,7 @@
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { buildReportUrl } from "./constants";
+import { areaHa } from "./geo";
+import type { DistritoFicha } from "./types";
 
 export interface UbicacionDetectada {
   lat: number;
@@ -96,5 +98,38 @@ export async function detectarSubcuencaYDistrito(
     distrito,
     clave,
     urlReporte: buildReportUrl(lat, lng, subcuenca, distrito),
+  };
+}
+
+function numero(record: Record<string, unknown>, keys: string[]) {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) return Number(value);
+  }
+  return null;
+}
+
+export async function fichaDeDistrito(
+  lng: number,
+  lat: number,
+  distritosFc: FeatureCollection,
+  distritosRespaldo?: FeatureCollection,
+): Promise<DistritoFicha | null> {
+  let feature = distritosFc.features.length ? await poligonoEn(lng, lat, distritosFc) : null;
+  if (!feature && distritosRespaldo?.features.length) {
+    feature = await poligonoEn(lng, lat, distritosRespaldo);
+  }
+  if (!feature?.geometry || (feature.geometry.type !== "Polygon" && feature.geometry.type !== "MultiPolygon")) {
+    return null;
+  }
+  const record = recordOf(feature.properties);
+  const area = numero(record, ["area_ha", "Area_DMA_ha"]) ?? Math.round(areaHa(feature.geometry) * 100) / 100;
+  return {
+    clave: etiquetaDistrito(record),
+    poblacion: numero(record, ["poblacion", "POBTOT_DMA"]),
+    viviendas: numero(record, ["viviendas", "TVIVPARHAB_DMA"]),
+    area_ha: area,
+    caudal_ls: numero(record, ["caudal_ls", "Q_Demanda_Media_Ls", "Q_Medio_Sanitario_Ls", "Q_Sanitario_100pct_Ls"]),
   };
 }

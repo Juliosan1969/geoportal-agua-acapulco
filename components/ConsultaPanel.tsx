@@ -2,7 +2,7 @@ import { Map, Satellite } from "lucide-react";
 import { LAYER_META, VERTIENTES, vertienteColor } from "@/lib/constants";
 import { formatNumero } from "@/lib/format";
 import { etiquetaDistancia } from "@/lib/nearby";
-import type { BasemapId, Cercania, LayerKey, SitioConsulta, SubcuencaProps } from "@/lib/types";
+import type { BasemapId, Cercania, DistritoFicha, LayerKey, SitioConsulta, SubcuencaProps } from "@/lib/types";
 
 type ConsultaPanelProps = {
   mode: "dock" | "sheet";
@@ -19,6 +19,7 @@ type ConsultaPanelProps = {
   pinOrigen: "gps" | "ajuste" | null;
   locateMessage: string | null;
   distrito: string | null;
+  distritoFicha: DistritoFicha | null;
   sitio: SitioConsulta | null;
   exampleLabel: string;
   avisos: string[];
@@ -43,6 +44,7 @@ export function ConsultaPanel({
   pinOrigen,
   locateMessage,
   distrito,
+  distritoFicha,
   sitio,
   exampleLabel,
   avisos,
@@ -91,6 +93,7 @@ export function ConsultaPanel({
             pinOrigen={pinOrigen}
             locateMessage={locateMessage}
             distrito={distrito}
+            distritoFicha={distritoFicha}
             sitio={sitio}
             exampleLabel={exampleLabel}
             onExample={onExample}
@@ -189,6 +192,7 @@ function Ficha({
   pinOrigen,
   locateMessage,
   distrito,
+  distritoFicha,
   sitio,
   exampleLabel,
   onExample,
@@ -199,17 +203,18 @@ function Ficha({
   pinOrigen: "gps" | "ajuste" | null;
   locateMessage: string | null;
   distrito: string | null;
+  distritoFicha: DistritoFicha | null;
   sitio: SitioConsulta | null;
   exampleLabel: string;
   onExample: () => void;
   onClear: () => void;
 }) {
-  if (!selected) {
+  if (!selected && !distritoFicha) {
     return (
       <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-4">
         <h2 className="text-base font-semibold text-tinta">Ficha ciudadana</h2>
         <p className="mt-1 text-sm leading-relaxed text-slate-600">
-          Toca una subcuenca, un arroyo o ubica tu casa para ver población, caudal y obras cercanas.
+          Toca una subcuenca, un arroyo o ubica tu casa para ver el distrito y los totales de la subcuenca.
         </p>
         {locateMessage && <p className="mt-2 text-sm font-medium text-tinta">{locateMessage}</p>}
         {distrito && <p className="mt-2 text-sm text-slate-700">Distrito {distrito}</p>}
@@ -220,109 +225,82 @@ function Ficha({
     );
   }
 
-  const color = vertienteColor(selected.vertiente);
-  const mismaClave = selected.nombre === selected.clave;
-  const obras = [
-    ["Árboles nativos a plantar", selected.arboles_nativos == null ? null : formatNumero(selected.arboles_nativos)],
-    ["Presas de gavión", selected.gaviones == null ? null : formatNumero(selected.gaviones)],
-    ["Desarenadores", selected.desarenadores == null ? null : formatNumero(selected.desarenadores)],
-    ["Plantas BIOBOX", selected.plantas_biobox == null ? null : formatNumero(selected.plantas_biobox)],
-    ["DMA incluidos", selected.dma == null ? null : formatNumero(selected.dma)],
-  ].filter((row): row is [string, string] => row[1] != null);
-  const caudal = [
-    ["Caudal sanitario", litros(selected.caudal_sanitario_ls)],
-    ["Caudal medio", litros(selected.caudal_medio_ls)],
-    ["Caudal máximo", litros(selected.caudal_max_ls)],
-    ["Densidad", selected.densidad_hab_ha == null ? null : `${formatNumero(selected.densidad_hab_ha, 1)} hab/ha`],
-    ["Cobertura de saneamiento", selected.cobertura_saneamiento_pct == null ? null : `${formatNumero(selected.cobertura_saneamiento_pct, 1)}%`],
-    ["Gasto diario", selected.gasto_diario_m3 == null ? null : `${formatNumero(selected.gasto_diario_m3)} m³/día`],
-    ["Módulos BIOBOX", selected.modulos_biobox == null ? null : formatNumero(selected.modulos_biobox)],
-  ].filter((row): row is [string, string] => row[1] != null);
-  const hayDeficit = selected.deficit_agua_viv != null || selected.deficit_agua_pct != null
-    || selected.deficit_drenaje_viv != null || selected.deficit_drenaje_pct != null
-    || selected.rsu_ton_dia != null;
+  const color = selected ? vertienteColor(selected.vertiente) : "#0284C7";
+  const mismaClave = selected ? selected.nombre === selected.clave : false;
+  const cobertura = topeVisible(selected?.cobertura_saneamiento_pct ?? null);
+  const obrasPluviales = textoObras(selected?.gaviones ?? null, selected?.desarenadores ?? null);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white" style={{ borderTop: `4px solid ${color}` }}>
       <div className="px-4 py-3">
-        <p className="text-xs font-semibold tracking-wide text-agua">{mismaClave ? "Subcuenca" : selected.clave}</p>
+        <p className="text-xs font-semibold tracking-wide text-agua">Ficha ciudadana</p>
         <div className="mt-0.5 flex items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold leading-tight text-tinta">{mismaClave ? selected.clave : selected.nombre}</h2>
-          <button type="button" onClick={onClear} className="shrink-0 text-xs font-semibold text-slate-500">
-            Cerrar
-          </button>
+          <h2 className="text-lg font-semibold leading-tight text-tinta">
+            {selected ? (mismaClave ? selected.clave : selected.nombre) : "Punto consultado"}
+          </h2>
+          {selected && (
+            <button type="button" onClick={onClear} className="shrink-0 text-xs font-semibold text-slate-500">
+              Cerrar
+            </button>
+          )}
         </div>
-        <p className="mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" style={{ backgroundColor: `${color}22`, color }}>
-          {selected.vertiente}
-        </p>
         {pinOrigen === "gps" && (
           <p className="mt-2 text-sm text-slate-700">
-            Tu casa cae en esta subcuenca{accuracy != null ? ` (±${accuracy} m)` : ""}. Arrastra el marcador de persona para corregir el punto.
+            Tu casa cae en este punto{accuracy != null ? ` (±${accuracy} m)` : ""}. Arrastra el marcador de persona para corregir el sitio.
           </p>
         )}
         {pinOrigen === "ajuste" && (
           <p className="mt-2 text-sm text-slate-700">
-            El marcador de persona marca el sitio del reporte. Al moverlo cambian las coordenadas, la subcuenca y el distrito.
+            El marcador de persona marca el sitio del reporte. Al moverlo cambian el distrito y la subcuenca.
           </p>
         )}
-        {distrito && <p className="mt-2 text-sm font-semibold text-tinta">Distrito {distrito}</p>}
+        {locateMessage && <p className="mt-2 text-sm font-medium text-tinta">{locateMessage}</p>}
       </div>
 
-      <dl className={`grid border-y border-slate-100 ${selected.viviendas == null ? "grid-cols-2" : "grid-cols-3"}`}>
-        <Stat label="Población" value={formatNumero(selected.poblacion)} />
-        {selected.viviendas != null && <Stat label="Viviendas" value={formatNumero(selected.viviendas)} />}
-        <Stat label="Área" value={selected.area_ha == null ? "Sin dato" : `${formatNumero(selected.area_ha, 2)} ha`} />
-      </dl>
-
-      {hayDeficit && (
-        <div className="space-y-3 px-4 py-3">
-          {(selected.deficit_agua_viv != null || selected.deficit_agua_pct != null) && (
-            <Deficit label="Déficit de agua" homes={selected.deficit_agua_viv} pct={selected.deficit_agua_pct} />
-          )}
-          {(selected.deficit_drenaje_viv != null || selected.deficit_drenaje_pct != null) && (
-            <Deficit label="Déficit de drenaje" homes={selected.deficit_drenaje_viv} pct={selected.deficit_drenaje_pct} />
-          )}
-          {selected.rsu_ton_dia != null && (
-            <p className="text-sm text-tinta">
-              <span className="font-semibold">Generación de RSU. </span>
-              {`${formatNumero(selected.rsu_ton_dia, 1)} t/día`}
-            </p>
-          )}
-        </div>
-      )}
-
-      {caudal.length > 0 && (
-        <div className="border-t border-slate-100 px-4 py-3">
-          <h3 className="text-sm font-semibold text-tinta">Población y caudal</h3>
+      <section className="border-t border-slate-100 px-4 py-3">
+        <h3 className="text-sm font-semibold text-tinta">Distrito hidrométrico</h3>
+        {distritoFicha ? (
           <ul className="mt-2 divide-y divide-slate-100">
-            {caudal.map(([label, value]) => (
-              <li key={label} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="text-slate-700">{label}</span>
-                <span className="font-semibold text-tinta">{value}</span>
-              </li>
-            ))}
+            <Fila label="Clave del DMA" value={distritoFicha.clave} />
+            <Fila label="Población" value={dato(distritoFicha.poblacion)} />
+            <Fila label="Viviendas" value={dato(distritoFicha.viviendas)} />
+            <Fila label="Área" value={distritoFicha.area_ha == null ? "Sin dato" : `${formatNumero(distritoFicha.area_ha, 2)} ha`} />
+            <Fila label="Caudal del distrito" value={litros(distritoFicha.caudal_ls) ?? "Sin dato"} />
           </ul>
-        </div>
-      )}
+        ) : (
+          <p className="mt-2 text-sm text-slate-600">No hay un distrito hidrométrico en este punto.</p>
+        )}
+      </section>
 
-      {obras.length > 0 && (
-        <div className="border-t border-slate-100 px-4 py-3">
-          <h3 className="text-sm font-semibold text-tinta">Obras asignadas</h3>
-          <ul className="mt-2 divide-y divide-slate-100">
-            {obras.map(([label, value]) => (
-              <li key={label} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="text-slate-700">{label}</span>
-                <span className="font-semibold text-tinta">{value}</span>
-              </li>
-            ))}
-          </ul>
-          {selected.reforestacion_ha != null && selected.reforestacion_ha > 0 && (
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              {`Restauración forestal: ${formatNumero(selected.reforestacion_ha, 2)} ha${selected.especies ? `. Especies: ${selected.especies}.` : "."}`}
-            </p>
-          )}
-        </div>
-      )}
+      <section className="border-t border-slate-100 px-4 py-3">
+        <h3 className="text-sm font-semibold text-tinta">Subcuenca · totales</h3>
+        {selected ? (
+          <div className="mt-2">
+            <ul className="divide-y divide-slate-100">
+              <Fila label="Clave" value={selected.clave} />
+              <Fila label="Vertiente" value={selected.vertiente} />
+              <Fila label="Población" value={selected.poblacion == null ? "Sin dato" : formatNumero(selected.poblacion)} />
+              <Fila label="Área" value={selected.area_ha == null ? "Sin dato" : `${formatNumero(selected.area_ha, 2)} ha`} />
+              <Fila label="Obras pluviales" value={obrasPluviales ?? "Sin dato"} />
+              <Fila label="Plantas BIOBOX" value={selected.plantas_biobox == null ? "Sin dato" : formatNumero(selected.plantas_biobox)} />
+              {cobertura != null && <Fila label="Cobertura de saneamiento" value={`${formatNumero(cobertura, 1)}%`} />}
+            </ul>
+            {(selected.deficit_agua_viv != null || selected.deficit_agua_pct != null
+              || selected.deficit_drenaje_viv != null || selected.deficit_drenaje_pct != null) && (
+              <div className="mt-3 space-y-3">
+                {(selected.deficit_agua_viv != null || selected.deficit_agua_pct != null) && (
+                  <Deficit label="Déficit de agua" homes={selected.deficit_agua_viv} pct={selected.deficit_agua_pct} />
+                )}
+                {(selected.deficit_drenaje_viv != null || selected.deficit_drenaje_pct != null) && (
+                  <Deficit label="Déficit de drenaje" homes={selected.deficit_drenaje_viv} pct={selected.deficit_drenaje_pct} />
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-slate-600">Este punto no cae en una subcuenca del programa.</p>
+        )}
+      </section>
 
       {sitio && sitio.arroyos.length > 0 && (
         <Cercanas titulo="Arroyos cercanos" items={sitio.arroyos} />
@@ -345,6 +323,32 @@ function litros(value: number | null) {
   return `${formatNumero(value, digits)} L/s`;
 }
 
+function dato(value: number | null) {
+  return value == null ? "Sin dato" : formatNumero(value);
+}
+
+function topeVisible(value: number | null) {
+  if (value == null) return null;
+  return Math.min(100, value);
+}
+
+function textoObras(gaviones: number | null, desarenadores: number | null) {
+  const partes = [
+    gaviones == null ? null : `${formatNumero(gaviones)} gaviones`,
+    desarenadores == null ? null : `${formatNumero(desarenadores)} desarenadores`,
+  ].filter((parte): parte is string => parte != null);
+  return partes.length ? partes.join(" · ") : null;
+}
+
+function Fila({ label, value }: { label: string; value: string }) {
+  return (
+    <li className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+      <span className="text-slate-700">{label}</span>
+      <span className="text-right font-semibold text-tinta">{value}</span>
+    </li>
+  );
+}
+
 function Cercanas({ titulo, items }: { titulo: string; items: Cercania[] }) {
   return (
     <div className="border-t border-slate-100 px-4 py-3">
@@ -360,15 +364,6 @@ function Cercanas({ titulo, items }: { titulo: string; items: Cercania[] }) {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="px-2 py-2 text-center">
-      <dt className="text-[11px] text-slate-500">{label}</dt>
-      <dd className="text-sm font-semibold text-tinta">{value}</dd>
     </div>
   );
 }

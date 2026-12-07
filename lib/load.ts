@@ -1,4 +1,5 @@
-import type { Feature, FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import { pointInGeometry } from "./geo";
 import { reportWgs84, reprojectToWgs84 } from "./reproject";
 import { enrichPortal } from "./enrich";
 import { normalizeSubcuencas } from "./normalize";
@@ -11,7 +12,7 @@ const FILES = {
   dma: "/data/dma_298.geojson",
   dma334: "/data/DMA_334_DIDTRITOS100.geojson",
   dma334Propuestos: "/data/DMA_334_PROPUESTOS_32614V2.geojson",
-  obras: "/data/obras_pluviales_510.geojson",
+  obras: "/data/OBRAS_HIDRAULICAS_DES_Y_PGAVION.geojson",
   biobox: "/data/PLANTAS_BIOBOX.geojson",
   bioboxSistema: "/data/20B_SISTEMA_PLANTAS_DESCENTRALIZADO.geojson",
   arroyos: "/data/14A_ARROYOS_PRINCIPALES.geojson",
@@ -126,6 +127,13 @@ function prepareDistritos(collection: FeatureCollection) {
     deficit_drenaje_viv: num(properties, ["VIV_SIN_DRENAJ_DMA"]),
     deficit_agua_pct: num(properties, ["PCT_SIN_AGUA_DMA"]),
     deficit_drenaje_pct: num(properties, ["PCT_SIN_DRENAJ_DMA"]),
+    area_ha: num(properties, ["Area_DMA_ha", "area_ha"]),
+    caudal_ls: num(properties, [
+      "Q_Demanda_Media_Ls",
+      "Q_Medio_Sanitario_Ls",
+      "Q_Sanitario_100pct_Ls",
+      "caudal_ls",
+    ]),
     nivel: text(properties, ["Nivel_Carencia"]),
   }));
 }
@@ -143,6 +151,77 @@ function preparePlantas(collection: FeatureCollection) {
     estado: text(properties, ["Fase_Ejecucion", "estado"]),
     ubicacion: text(properties, ["Ubicacion_Hidrologica"]),
   }));
+}
+
+function tipoObra(raw: string) {
+  const value = raw.toLowerCase();
+  if (value.includes("desaren")) return "desarenador";
+  if (value.includes("gav")) return "gavion";
+  return "otro";
+}
+
+function prepareObras(collection: FeatureCollection) {
+  return rewrite(collection, (properties) => {
+    const etiqueta = text(properties, ["Tipo_Obra", "tipo_etiqueta", "tipo", "TIPO"]);
+    return {
+      ...properties,
+      clave: text(properties, ["ID_Obra", "clave", "fid"]),
+      nombre: text(properties, ["ID_Obra", "nombre", "clave"]),
+      tipo: tipoObra(etiqueta),
+      tipo_etiqueta: etiqueta,
+      subcuenca: text(properties, ["Clave_Subcuenca", "subcuenca"]),
+      subcuenca_nombre: text(properties, ["Clasificacion_Subcuenca", "subcuenca_nombre"]),
+      estado: text(properties, ["Zona_Cuenca", "estado"]),
+      muestra: properties.muestra === true,
+    };
+  });
+}
+
+function obrasDentroDeSubcuencas(
+  collection: FeatureCollection,
+  subcuencas: FeatureCollection,
+  avisos: string[],
+) {
+  const sinteticas = collection.features.filter((feature) => {
+    const properties = (feature.properties ?? {}) as Record<string, unknown>;
+    return properties.muestra === true;
+  });
+  if (sinteticas.length > 0) {
+    const message = `Se omitieron ${sinteticas.length} obras pluviales de la rejilla de muestra.`;
+    avisos.push(message);
+    console.warn(`[geoportal] ${message}`);
+  }
+
+  const polygons = subcuencas.features.flatMap((feature) => {
+    const geometry = feature.geometry;
+    if (!geometry || (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")) return [];
+    return [geometry as Polygon | MultiPolygon];
+  });
+  const dentro: Feature[] = [];
+  const fuera: string[] = [];
+  for (const feature of collection.features) {
+    const properties = (feature.properties ?? {}) as Record<string, unknown>;
+    if (properties.muestra === true) continue;
+    const point = feature.geometry?.type === "Point" ? feature.geometry.coordinates : null;
+    const lon = point?.[0];
+    const lat = point?.[1];
+    const inside = typeof lon === "number"
+      && typeof lat === "number"
+      && polygons.some((polygon) => pointInGeometry(lon, lat, polygon));
+    if (inside) {
+      dentro.push(feature);
+      continue;
+    }
+    fuera.push(text(properties, ["clave", "ID_Obra", "nombre"]) || "sin clave");
+  }
+  if (fuera.length > 0) {
+    const lista = fuera.slice(0, 12).join(", ");
+    const resto = fuera.length > 12 ? ` y ${fuera.length - 12} más` : "";
+    const message = `${fuera.length} obras pluviales quedan fuera de las 53 subcuencas y no se dibujan: ${lista}${resto}.`;
+    avisos.push(message);
+    console.warn(`[geoportal] ${message}`);
+  }
+  return { type: "FeatureCollection" as const, features: dentro };
 }
 
 function prepareLineas(collection: FeatureCollection) {
@@ -214,12 +293,13 @@ export async function loadPortalData(): Promise<PortalData> {
     loadOptional(FILES.plantasMuestra, avisos),
   ]);
 
+  const subcuencas = normalizeSubcuencas(prepareSubcuencas(subcuencasRaw));
   return enrichPortal({
-    subcuencas: normalizeSubcuencas(prepareSubcuencas(subcuencasRaw)),
+    subcuencas,
     cuencas,
     dma: prepareDistritos(dma),
     dma334: prepareDistritos(mergeByClave(dma334, dma334Propuestos)),
-    obras,
+    obras: obrasDentroDeSubcuencas(prepareObras(obras), subcuencas, avisos),
     biobox: preparePlantas(mergeByClave(biobox, bioboxSistema)),
     arroyos: prepareLineas(arroyos),
     red: prepareLineas(red),
