@@ -3,6 +3,7 @@ import { pointInGeometry } from "./geo";
 import { reportWgs84, reprojectToWgs84 } from "./reproject";
 import { enrichPortal } from "./enrich";
 import { normalizeSubcuencas } from "./normalize";
+import { corregirVertientes } from "./vertiente";
 import type { PortalData } from "./types";
 
 const FILES = {
@@ -294,6 +295,7 @@ export async function loadPortalData(): Promise<PortalData> {
   ]);
 
   const subcuencas = normalizeSubcuencas(prepareSubcuencas(subcuencasRaw));
+  corregirVertientes(subcuencas, cuencas, arroyos);
   return enrichPortal({
     subcuencas,
     cuencas,

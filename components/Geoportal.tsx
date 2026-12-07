@@ -358,9 +358,9 @@ export function Geoportal() {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-white via-white/95 to-transparent px-3 pt-8 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <div className="pointer-events-auto mx-auto flex w-full max-w-xl flex-col gap-2">
               <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-slate-700">
-                <LegendDot color={vertienteColor(VERTIENTES.bahia)} label="Bahía de Santa Lucía" />
-                <LegendDot color={vertienteColor(VERTIENTES.sabana)} label="Sabana–Tres Palos" />
-                <LegendDot color={vertienteColor(VERTIENTES.litoral)} label="Puerto Marqués" />
+                <LegendDot color={vertienteColor(VERTIENTES.bahia)} label={VERTIENTES.bahia} />
+                <LegendDot color={vertienteColor(VERTIENTES.sabana)} label={VERTIENTES.sabana} />
+                <LegendDot color={vertienteColor(VERTIENTES.litoral)} label={VERTIENTES.litoral} />
               </div>
               <button
                 type="button"

@@ -8,7 +8,7 @@ export const REPORT_ORIGIN = "https://reporteciudadano.albedriosystem.com";
 export const VERTIENTES = {
   bahia: "Bahía de Santa Lucía",
   sabana: "Río de la Sabana–Tres Palos",
-  litoral: "Litoral Costero–Puerto Marqués",
+  litoral: "Puerto Marqués",
 } as const;
 
 export const VERTIENTE_COLOR: Record<string, string> = {
