@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Geoportal Ciudadano · El Ciclo del Agua en Acapulco
 
-## Getting Started
+Consulta ciudadana de subcuencas, distritos hidrométricos, obras pluviales, plantas BIOBOX y restauración forestal. JSG ZENIT · Acapulco con Método.
 
-First, run the development server:
+## Arranque
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Capas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Los GeoJSON viven en `public/data/` y deben estar en EPSG:4326:
 
-## Learn More
+- `subcuencas_53.geojson`
+- `dma_298.geojson`
+- `obras_pluviales_510.geojson`
+- `plantas_biobox_98.geojson`
+- `reforestacion_2716ha.geojson`
 
-To learn more about Next.js, take a look at the following resources:
+Sustituye esos archivos por la exportación de QGIS sin cambiar el nombre. La ficha lee `clave`, `nombre`, `vertiente`, `poblacion`, `viviendas`, `deficit_agua_viv`, `deficit_agua_pct`, `deficit_drenaje_viv`, `deficit_drenaje_pct`, `rsu_ton_dia`, `arboles_nativos` y `area_ha`. Si no vienen los conteos de obras, el geoportal los calcula con las otras capas.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`npm run data:sample` regenera las geometrías de muestra y sobrescribe `public/data/`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Reporte ciudadano
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+El botón abre `https://reporteciudadano.albedriosystem.com` con `lat`, `lng` y `subcuenca`.
